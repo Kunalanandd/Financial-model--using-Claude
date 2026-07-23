@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FP&A Model — Interactive Preview</title>
+<style>
+  :root{
+    --navy:#1F3864; --accent:#2E75B6; --grey:#595959; --light:#F2F2F2; --red:#C00000; --green:#1E7B34;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:Calibri,"Segoe UI",Arial,sans-serif; margin:0; padding:24px 32px;
+    background:#ffffff; color:#222;
+  }
+  h1{color:var(--navy); font-size:22px; margin:0 0 2px 0;}
+  .subtitle{color:var(--grey); font-size:13px; margin:0 0 20px 0;}
+  .layout{display:flex; gap:28px; flex-wrap:wrap;}
+  .controls{
+    flex:0 0 300px; background:var(--light); border-radius:8px; padding:18px 20px;
+    border:1px solid #ddd;
+  }
+  .controls h2{font-size:14px; color:var(--navy); margin:0 0 14px 0; text-transform:uppercase; letter-spacing:.03em;}
+  .slider-block{margin-bottom:18px;}
+  .slider-block label{display:flex; justify-content:space-between; font-size:13px; font-weight:bold; color:#222; margin-bottom:4px;}
+  .slider-block .val{color:var(--accent); font-weight:bold;}
+  input[type=range]{width:100%; accent-color:var(--accent);}
+  .slider-note{font-size:11px; color:var(--grey); margin-top:2px;}
+  .reset-btn{
+    margin-top:6px; width:100%; padding:8px; background:var(--navy); color:#fff; border:none;
+    border-radius:5px; cursor:pointer; font-size:12px; font-weight:bold;
+  }
+  .reset-btn:hover{background:var(--accent);}
+  .charts{flex:1 1 560px; min-width:420px;}
+  .kpis{display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;}
+  .kpi{
+    flex:1; min-width:140px; background:var(--accent); color:#fff; border-radius:8px;
+    padding:12px 14px;
+  }
+  .kpi .lbl{font-size:11px; font-weight:bold; opacity:.9;}
+  .kpi .num{font-size:20px; font-weight:bold; margin-top:2px;}
+  .chart-card{
+    background:#fff; border:1px solid #ddd; border-radius:8px; padding:14px 16px 6px 16px; margin-bottom:20px;
+  }
+  .chart-card h3{margin:0 0 8px 0; font-size:13px; color:var(--navy);}
+  canvas{display:block; width:100%; height:220px;}
+  .legend{font-size:11px; color:var(--grey); margin-top:4px;}
+  .legend span{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle;}
+  footer{margin-top:8px; font-size:11px; color:var(--grey);}
+</style>
+</head>
+<body>
+
+<h1>FP&amp;A Model — Interactive Preview</h1>
+<p class="subtitle">Revenue &amp; EBITDA, Jan-2024 actuals through Dec-2028 forecast. Drag the sliders — charts update instantly, entirely in-browser (no server, no external files).</p>
+
+<div class="layout">
+  <div class="controls">
+    <h2>Forecast Drivers (Base scenario)</h2>
+
+    <div class="slider-block">
+      <label>Volume Growth (%/month) <span class="val" id="volGrowthVal"></span></label>
+      <input type="range" id="volGrowth" min="-2" max="3" step="0.05">
+      <div class="slider-note">Unit demand growth compounded monthly off prior-month revenue.</div>
+    </div>
+
+    <div class="slider-block">
+      <label>Price Change (%/month) <span class="val" id="priceChangeVal"></span></label>
+      <input type="range" id="priceChange" min="-2" max="2" step="0.05">
+      <div class="slider-note">Price/mix uplift compounded alongside volume growth.</div>
+    </div>
+
+    <div class="slider-block">
+      <label>Gross Margin (%) <span class="val" id="grossMarginVal"></span></label>
+      <input type="range" id="grossMargin" min="25" max="55" step="0.5">
+      <div class="slider-note">Gross margin applied to forecast revenue each month.</div>
+    </div>
+
+    <div class="slider-block">
+      <label>Distribution Cost (% of Revenue) <span class="val" id="distCostVal"></span></label>
+      <input type="range" id="distCost" min="2" max="18" step="0.5">
+      <div class="slider-note">Distribution &amp; logistics cost as a % of revenue.</div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">Reset to Base Case</button>
+  </div>
+
+  <div class="charts">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">TOTAL REVENUE (YEAR 5 / FY28)</div><div class="num" id="kpiRevenue">-</div></div>
+      <div class="kpi"><div class="lbl">EBITDA (YEAR 5 / FY28)</div><div class="num" id="kpiEbitda">-</div></div>
+      <div class="kpi"><div class="lbl">NET MARGIN (YEAR 5 EBITDA %)</div><div class="num" id="kpiMargin">-</div></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Revenue — Monthly, Jan-2024 to Dec-2028</h3>
+      <canvas id="revCanvas"></canvas>
+      <div class="legend"><span style="background:#9e9e9e"></span>Actual (2024–2025) &nbsp;&nbsp;<span style="background:#2E75B6"></span>Forecast (2026–2028, driven by sliders)</div>
+    </div>
+
+    <div class="chart-card">
+      <h3>EBITDA — Monthly, Jan-2024 to Dec-2028</h3>
+      <canvas id="ebitdaCanvas"></canvas>
+      <div class="legend"><span style="background:#9e9e9e"></span>Actual (2024–2025) &nbsp;&nbsp;<span style="background:#C00000"></span>Forecast (2026–2028, driven by sliders)</div>
+    </div>
+    <footer>Payroll and Other SG&amp;A held at Base-scenario levels (Headcount tab / Drivers baseline) so the four sliders isolate revenue &amp; margin sensitivity, matching the "Claude Generated FP&amp;A Model.xlsx" Base scenario logic.</footer>
+  </div>
+</div>
+
+<script>
+// ---- Embedded model snapshot (exported from the Excel model's Base scenario) ----
+const DATA = {"monthsHist": ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12"], "histRevenue": [52745, 53791, 56052, 57353, 53729, 52149, 53249, 50945, 48976, 51538, 52105, 54801, 58603, 57545, 58973, 60640, 58801, 58971, 55278, 53259, 57398, 55970, 58661, 59363], "histEbitda": [14174, 14669, 15408, 15094, 14742, 13812, 14157, 12319, 13191, 14283, 13293, 14924, 15548, 16430, 16737, 16313, 14909, 15126, 14732, 14006, 15956, 15416, 15709, 14647], "monthsFcst": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07", "2027-08", "2027-09", "2027-10", "2027-11", "2027-12", "2028-01", "2028-02", "2028-03", "2028-04", "2028-05", "2028-06", "2028-07", "2028-08", "2028-09", "2028-10", "2028-11", "2028-12"], "lastActualRevenue": 59363, "payroll": [4500.0, 4500.0, 4500.0, 4500.0, 4500.0, 4500.0, 5377.42, 6100.0, 6100.0, 6100.0, 6100.0, 6100.0, 6100.0, 6100.0, 5674.19, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0, 6300.0], "otherSga": [1700, 1705.1, 1710.22, 1715.35, 1720.49, 1725.65, 1730.83, 1736.02, 1741.23, 1746.45, 1751.69, 1756.95, 1762.22, 1767.51, 1772.81, 1778.13, 1783.46, 1788.81, 1794.18, 1799.56, 1804.96, 1810.37, 1815.81, 1821.25, 1826.72, 1832.2, 1837.69, 1843.21, 1848.74, 1854.28, 1859.85, 1865.43, 1871.02, 1876.63, 1882.26, 1887.91], "defaults": {"volGrowth": 0.35, "priceChange": 0.2, "grossMargin": 43.0, "distCost": 8.0}};
+
+const els = {
+  volGrowth: document.getElementById('volGrowth'),
+  priceChange: document.getElementById('priceChange'),
+  grossMargin: document.getElementById('grossMargin'),
+  distCost: document.getElementById('distCost'),
+};
+const valEls = {
+  volGrowth: document.getElementById('volGrowthVal'),
+  priceChange: document.getElementById('priceChangeVal'),
+  grossMargin: document.getElementById('grossMarginVal'),
+  distCost: document.getElementById('distCostVal'),
+};
+
+function setDefaults(){
+  els.volGrowth.value = DATA.defaults.volGrowth;
+  els.priceChange.value = DATA.defaults.priceChange;
+  els.grossMargin.value = DATA.defaults.grossMargin;
+  els.distCost.value = DATA.defaults.distCost;
+}
+setDefaults();
+
+function fmtMoney(n){
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+function fmtPct(n){
+  return n.toFixed(2) + '%';
+}
+
+function computeForecast(){
+  const vol = parseFloat(els.volGrowth.value) / 100;
+  const price = parseFloat(els.priceChange.value) / 100;
+  const gm = parseFloat(els.grossMargin.value) / 100;
+  const dist = parseFloat(els.distCost.value) / 100;
+
+  let revenue = [];
+  let ebitda = [];
+  let prevRev = DATA.lastActualRevenue;
+  for (let i = 0; i < DATA.monthsFcst.length; i++){
+    const r = prevRev * (1 + vol) * (1 + price);
+    const e = r * (gm - dist) - DATA.payroll[i] - DATA.otherSga[i];
+    revenue.push(r);
+    ebitda.push(e);
+    prevRev = r;
+  }
+  return {revenue, ebitda};
+}
+
+function updateLabels(){
+  valEls.volGrowth.textContent = fmtPct(parseFloat(els.volGrowth.value));
+  valEls.priceChange.textContent = fmtPct(parseFloat(els.priceChange.value));
+  valEls.grossMargin.textContent = fmtPct(parseFloat(els.grossMargin.value));
+  valEls.distCost.textContent = fmtPct(parseFloat(els.distCost.value));
+}
+
+function drawChart(canvas, histSeries, fcstSeries, histColor, fcstColor){
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || 560;
+  const cssH = 220;
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+
+  const all = histSeries.concat(fcstSeries);
+  const minV = Math.min(0, Math.min(...all));
+  const maxV = Math.max(...all) * 1.08;
+  const n = all.length;
+  const padL = 54, padR = 10, padT = 10, padB = 22;
+  const plotW = cssW - padL - padR;
+  const plotH = cssH - padT - padB;
+
+  function xAt(i){ return padL + (i/(n-1)) * plotW; }
+  function yAt(v){ return padT + plotH - ((v - minV) / (maxV - minV || 1)) * plotH; }
+
+  // gridlines + y labels
+  ctx.strokeStyle = '#e5e5e5';
+  ctx.fillStyle = '#888';
+  ctx.font = '10px Calibri, Arial, sans-serif';
+  ctx.textAlign = 'right';
+  const gridLines = 4;
+  for (let g=0; g<=gridLines; g++){
+    const v = minV + (maxV-minV) * g/gridLines;
+    const y = yAt(v);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(cssW-padR,y); ctx.stroke();
+    ctx.fillText('$' + Math.round(v/1000) + 'k', padL-6, y+3);
+  }
+
+  // zero line emphasis
+  if (minV < 0){
+    ctx.strokeStyle = '#bbb';
+    const y0 = yAt(0);
+    ctx.beginPath(); ctx.moveTo(padL,y0); ctx.lineTo(cssW-padR,y0); ctx.stroke();
+  }
+
+  // x labels (sparse: every 6 months)
+  ctx.textAlign = 'center';
+  const allMonths = DATA.monthsHist.concat(DATA.monthsFcst);
+  for (let i=0; i<n; i+=6){
+    ctx.fillText(allMonths[i], xAt(i), cssH-6);
+  }
+
+  // actual/forecast divider
+  const divIdx = histSeries.length - 1;
+  ctx.strokeStyle = '#ccc';
+  ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(xAt(divIdx), padT); ctx.lineTo(xAt(divIdx), padT+plotH); ctx.stroke();
+  ctx.setLineDash([]);
+
+  function drawSeries(series, startIdx, color){
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    series.forEach((v, j) => {
+      const i = startIdx + j;
+      const x = xAt(i), y = yAt(v);
+      if (j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+  // connect hist->fcst smoothly by including last hist point at start of fcst draw
+  drawSeries(histSeries, 0, histColor);
+  drawSeries([histSeries[histSeries.length-1]].concat(fcstSeries), histSeries.length-1, fcstColor);
+}
+
+function render(){
+  updateLabels();
+  const {revenue, ebitda} = computeForecast();
+
+  drawChart(document.getElementById('revCanvas'), DATA.histRevenue, revenue, '#9e9e9e', '#2E75B6');
+  drawChart(document.getElementById('ebitdaCanvas'), DATA.histEbitda, ebitda, '#9e9e9e', '#C00000');
+
+  const y5rev = revenue.slice(-12).reduce((a,b)=>a+b,0);
+  const y5ebitda = ebitda.slice(-12).reduce((a,b)=>a+b,0);
+  document.getElementById('kpiRevenue').textContent = fmtMoney(y5rev);
+  document.getElementById('kpiEbitda').textContent = fmtMoney(y5ebitda);
+  document.getElementById('kpiMargin').textContent = fmtPct(y5ebitda / y5rev * 100);
+}
+
+Object.values(els).forEach(el => el.addEventListener('input', render));
+document.getElementById('resetBtn').addEventListener('click', () => { setDefaults(); render(); });
+window.addEventListener('resize', render);
+
+render();
+</script>
+</body>
+</html>
